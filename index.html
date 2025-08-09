@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventory Management System - Admin Dashboard</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- DataTables CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/datatables/1.10.21/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- Chart.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --info-color: #17a2b8;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .sidebar {
+            background: linear-gradient(180deg, var(--primary-color) 0%, #34495e 100%);
+            min-height: 100vh;
+            box-shadow: 4px 0 15px rgba(0,0,0,0.1);
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 250px;
+            z-index: 1000;
+        }
+
+        .main-content {
+            margin-left: 250px;
+            padding: 20px;
+        }
+
+        .sidebar .nav-link {
+            color: #bdc3c7;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin: 5px 10px;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            background: rgba(52, 152, 219, 0.2);
+            color: white;
+            transform: translateX(5px);
+        }
+
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+            backdrop-filter: blur(10px);
+            background: rgba(255,255,255,0.95);
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, var(--secondary-color), #5dade2);
+            color: white;
+            border-radius: 15px 15px 0 0 !important;
+            padding: 20px;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, var(--primary-color), #34495e);
+            color: white;
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .metric-card i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            opacity: 0.8;
+        }
+
+        .metric-card h3 {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .btn {
+            border-radius: 10px;
+            padding: 10px 20px;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .table {
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .table thead {
+            background: linear-gradient(135deg, var(--secondary-color), #5dade2);
+            color: white;
+        }
+
+        .badge {
+            border-radius: 20px;
+            padding: 8px 15px;
+        }
+
+        .modal-content {
+            border-radius: 15px;
+            border: none;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+        }
+
+        .form-control, .form-select {
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+            padding: 12px 15px;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: var(--secondary-color);
+            box-shadow: 0 0 10px rgba(52, 152, 219, 0.2);
+        }
+
+        .sidebar-brand {
+            padding: 30px 20px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .sidebar-brand h3 {
+            color: white;
+            margin: 0;
+            font-weight: bold;
+        }
+
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <nav class="sidebar">
+        <div class="sidebar-brand">
+            <h3><i class="fas fa-warehouse me-2"></i>InventoryPro</h3>
+            <small class="text-muted">Admin Dashboard</small>
+        </div>
+        <ul class="nav flex-column mt-4">
+            <li class="nav-item">
+                <a class="nav-link active" href="#dashboard" data-section="dashboard">
+                    <i class="fas fa-tachometer-alt me-3"></i>Dashboard
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#inventory" data-section="inventory">
+                    <i class="fas fa-boxes me-3"></i>Inventory Items
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#categories" data-section="categories">
+                    <i class="fas fa-tags me-3"></i>Categories
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#suppliers" data-section="suppliers">
+                    <i class="fas fa-truck me-3"></i>Suppliers
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" href="#users" data-section="users">
+                    <i class="fas fa-users me-3"></i>Users
+                </a>
+            </li>
+            <li class="nav-item mt-5">
+                <a class="nav-link" href="#settings" data-section="settings">
+                    <i class="fas fa-cog me-3"></i>Settings
+                </a>
+            </li>
+        </ul>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Dashboard Section -->
+        <div id="dashboard-section" class="content-section">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="text-white"><i class="fas fa-chart-line me-3"></i>Dashboard Overview</h1>
+                <div class="text-white">
+                    <i class="fas fa-calendar-alt me-2"></i>
+                    <span id="current-date"></span>
+                </div>
+            </div>
+
+            <!-- Metrics Cards -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="metric-card bg-primary">
+                        <i class="fas fa-boxes"></i>
+                        <h3 id="total-items">248</h3>
+                        <p>Total Items</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="metric-card bg-success">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <h3 id="low-stock">12</h3>
+                        <p>Low Stock Alert</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="metric-card bg-warning">
+                        <i class="fas fa-clock"></i>
+                        <h3 id="expiring-soon">8</h3>
+                        <p>Expiring Soon</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="metric-card bg-info">
+                        <i class="fas fa-truck"></i>
+                        <h3 id="total-suppliers">15</h3>
+                        <p>Active Suppliers</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Inventory by Category</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="categoryChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Monthly Stock Movement</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container">
+                                <canvas id="stockChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Activities -->
+            <div class="row mt-4">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0"><i class="fas fa-history me-2"></i>Recent Activities</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="list-group list-group-flush">
+                                <div class="list-group-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <i class="fas fa-plus-circle text-success me-2"></i>
+                                        Added 50 units of MacBook Pro to inventory
+                                    </div>
+                                    <small class="text-muted">2 hours ago</small>
+                                </div>
+                                <div class="list-group-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+                                        Low stock alert for iPhone 13 (Only 5 left)
+                                    </div>
+                                    <small class="text-muted">4 hours ago</small>
+                                </div>
+                                <div class="list-group-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <i class="fas fa-user-plus text-info me-2"></i>
+                                        New supplier "Tech Solutions Inc" added
+                                    </div>
+                                    <small class="text-muted">1 day ago</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Inventory Section -->
+        <div id="inventory-section" class="content-section" style="display: none;">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="text-white"><i class="fas fa-boxes me-3"></i>Inventory Management</h1>
+                <button class="btn btn-success btn-lg" data-bs-toggle="modal" data-bs-target="#addInventoryModal">
+                    <i class="fas fa-plus me-2"></i>Add New Item
+                </button>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-list me-2"></i>Inventory Items</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table id="inventoryTable" class="table table-striped table-hover">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Item Name</th>
+                                    <th>Quantity</th>
+                                    <th>Category</th>
+                                    <th>Supplier</th>
+                                    <th>Expiry Date</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventoryTableBody">
+                                <!-- Data will be populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Categories Section -->
+        <div id="categories-section" class="content-section" style="display: none;">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="text-white"><i class="fas fa-tags me-3"></i>Categories Management</h1>
+                <button class="btn btn-success btn-lg" data-bs-toggle="modal" data-bs-target="#addCategoryModal">
+                    <i class="fas fa-plus me-2"></i>Add New Category
+                </button>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-list me-2"></i>Product Categories</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table id="categoriesTable" class="table table-striped table-hover">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Category Name</th>
+                                    <th>Description</th>
+                                    <th>Items Count</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="categoriesTableBody">
+                                <!-- Data will be populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Suppliers Section -->
+        <div id="suppliers-section" class="content-section" style="display: none;">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="text-white"><i class="fas fa-truck me-3"></i>Suppliers Management</h1>
+                <button class="btn btn-success btn-lg" data-bs-toggle="modal" data-bs-target="#addSupplierModal">
+                    <i class="fas fa-plus me-2"></i>Add New Supplier
+                </button>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-list me-2"></i>Active Suppliers</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table id="suppliersTable" class="table table-striped table-hover">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Company Name</th>
+                                    <th>Contact Person</th>
+                                    <th>Phone</th>
+                                    <th>Email</th>
+                                    <th>Items Supplied</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="suppliersTableBody">
+                                <!-- Data will be populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Users Section -->
+        <div id="users-section" class="content-section" style="display: none;">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="text-white"><i class="fas fa-users me-3"></i>Users Management</h1>
+                <button class="btn btn-success btn-lg" data-bs-toggle="modal" data-bs-target="#addUserModal">
+                    <i class="fas fa-plus me-2"></i>Add New User
+                </button>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-list me-2"></i>System Users</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table id="usersTable" class="table table-striped table-hover">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Username</th>
+                                    <th>Email</th>
+                                    <th>Role</th>
+                                    <th>Created At</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody">
+                                <!-- Data will be populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <!-- Add Inventory Modal -->
+    <div class="modal fade" id="addInventoryModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title"><i class="fas fa-plus me-2"></i>Add New Inventory Item</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addInventoryForm">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Item Name *</label>
+                                    <input type="text" class="form-control" name="item_name" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Quantity *</label>
+                                    <input type="number" class="form-control" name="quantity" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Category *</label>
+                                    <select class="form-select" name="category_id" required>
+                                        <option value="">Select Category</option>
+                                        <option value="1">Electronics</option>
+                                        <option value="2">Office Supplies</option>
+                                        <option value="3">Furniture</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Supplier *</label>
+                                    <select class="form-select" name="supplier_id" required>
+                                        <option value="">Select Supplier</option>
+                                        <option value="1">Tech Solutions Inc</option>
+                                        <option value="2">Office Depot</option>
+                                        <option value="3">Furniture World</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Expiration Date</label>
+                            <input type="date" class="form-control" name="expiration_date">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" onclick="addInventoryItem()">
+                        <i class="fas fa-save me-2"></i>Save Item
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Category Modal -->
+    <div class="modal fade" id="addCategoryModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title"><i class="fas fa-plus me-2"></i>Add New Category</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addCategoryForm">
+                        <div class="mb-3">
+                            <label class="form-label">Category Name *</label>
+                            <input type="text" class="form-control" name="name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea class="form-control" name="description" rows="3"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-success" onclick="addCategory()">
+                        <i class="fas fa-save me-2"></i>Save Category
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Supplier Modal -->
+    <div class="modal fade" id="addSupplierModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-info text-white">
+                    <h5 class="modal-title"><i class="fas fa-plus me-2"></i>Add New Supplier</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addSupplierForm">
+                        <div class="mb-3">
+                            <label class="form-label">Company Name *</label>
+                            <input type="text" class="form-control" name="name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Contact Person</label>
+                            <input type="text" class="form-control" name="contact_person">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Phone</label>
+                            <input type="tel" class="form-control" name="phone">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" name="email">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-info" onclick="addSupplier()">
+                        <i class="fas fa-save me-2"></i>Save Supplier
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add User Modal -->
+    <div class="modal fade" id="addUserModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title"><i class="fas fa-plus me-2"></i>Add New User</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addUserForm">
+                        <div class="mb-3">
+                            <label class="form-label">Username *</label>
+                            <input type="text" class="form-control" name="username" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Email *</label>
+                            <input type="email" class="form-control" name="email" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Password *</label>
+                            <input type="password" class="form-control" name="password" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Role *</label>
+                            <select class="form-select" name="role" required>
+                                <option value="">Select Role</option>
+                                <option value="admin">Admin</option>
+                                <option value="manager">Manager</option>
+                                <option value="viewer">Viewer</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-warning" onclick="addUser()">
+                        <i class="fas fa-save me-2"></i>Save User
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.0/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/datatables/1.10.21/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/datatables/1.10.21/js/dataTables.bootstrap5.min.js"></script>
+
+    <script>
+        // Sample Data
+        let inventoryData = [
+            {id: 1, item_name: 'MacBook Pro 16"', quantity: 25, category: 'Electronics', supplier: 'Tech Solutions Inc', expiration_date: '2025-12-31', status: 'In Stock'},
+            {id: 2, item_name: 'iPhone 13 Pro', quantity: 5, category: 'Electronics', supplier: 'Mobile World', expiration_date: '2024-06-30', status: 'Low Stock'},
+            {id: 3, item_name: 'Office Chair', quantity: 50, category: 'Furniture', supplier: 'Furniture World', expiration_date: null, status: 'In Stock'},
+            {id: 4, item_name: 'Printer Paper A4', quantity: 100, category: 'Office Supplies', supplier: 'Office Depot', expiration_date: '2024-03-15', status: 'Expiring Soon'},
+            {id: 5, item_name: 'Dell Monitor 27"', quantity: 35, category: 'Electronics', supplier: 'Tech Solutions Inc', expiration_date: '2026-01-15', status: 'In Stock'}
+        ];
+
+        let categoriesData = [
+            {id: 1, name: 'Electronics', description: 'Electronic devices and gadgets', items_count: 125},
+            {id: 2, name: 'Office Supplies', description: 'Office and stationery items', items_count: 85},
+            {id: 3, name: 'Furniture', description: 'Office and home furniture', items_count: 38}
+        ];
+
+        let suppliersData = [
+            {id: 1, name: 'Tech Solutions Inc', contact_person: 'John Smith', phone: '+1-555-0123', email: 'john@techsolutions.com', items_supplied: 45},
+            {id: 2, name: 'Office Depot', contact_person: 'Sarah Johnson', phone: '+1-555-0456', email: 'sarah@officedepot.com', items_supplied: 32},
+            {id: 3, name: 'Furniture World', contact_person: 'Mike Davis', phone: '+1-555-0789', email: 'mike@furnitureworld.com', items_supplied: 28}
+        ];
+
+        let usersData = [
+            {id: 1, username: 'admin', email: 'admin@company.com', role: 'admin', created_at: '2024-01-15', status: 'Active'},
+            {id: 2, username: 'manager1', email: 'manager1@company.com', role: 'manager', created_at: '2024-02-20', status: 'Active'},
+            {id: 3, username: 'viewer1', email: 'viewer1@company.com', role: 'viewer', created_at: '2024-03-10', status: 'Active'}
+        ];
+
+        $(document).ready(function() {
+            // Initialize page
+            initializePage();
+            loadDashboardCharts();
+            
+            // Set current date
+            $('#current-date').text(new Date().toLocaleDateString());
+            
+            // Navigation handling
+            $('.sidebar .nav-link').click(function(e) {
+                e.preventDefault();
+                $('.sidebar .nav-link').removeClass('active');
+                $(this).addClass('active');
+                
+                const section = $(this).data('section');
+                showSection(section);
+            });
+            
+            // Initialize DataTables
+            initializeDataTables();
+        });
+
+        function initializePage() {
+            // Update dashboard metrics
+            updateDashboardMetrics();
+            populateAllTables();
+        }
+
+        function updateDashboardMetrics() {
+            $('#total-items').text(inventoryData.length);
+            $('#low-stock').text(inventoryData.filter(item => item.quantity < 20).length);
+            $('#expiring-soon').text(inventoryData.filter(item => {
+                if (!item.expiration_date) return false;
+                const expiry = new Date(item.expiration_date);
+                const today = new Date();
+                const diffTime = expiry - today;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                return diffDays <= 30 && diffDays > 0;
+            }).length);
+            $('#total-suppliers').text(suppliersData.length);
+        }
+
+        function showSection(section) {
+            $('.content-section').hide();
+            $(`#${section}-section`).show();
+            
+            // Refresh DataTables when switching sections
+            setTimeout(() => {
+                $(`#${section}Table`).DataTable().columns.adjust().draw();
+            }, 100);
+        }
+
+        function initializeDataTables() {
+            // Initialize all DataTables
+            $('#inventoryTable, #categoriesTable, #suppliersTable, #usersTable').DataTable({
+                responsive: true,
+                pageLength: 10,
+                lengthMenu: [[10, 25, 50, -1], [10, 25, 50, "All"]],
+                language: {
+                    search: "Search:",
+                    lengthMenu: "Show _MENU_ entries per page",
+                    info: "Showing _START_ to _END_ of _TOTAL_ entries",
+                    paginate: {
+                        first: "First",
+                        last: "Last",
+                        next: "Next",
+                        previous: "Previous"
+                    }
+                }
+            });
+        }
+
+        function populateAllTables() {
+            populateInventoryTable();
+            populateCategoriesTable();
+            populateSuppliersTable();
+            populateUsersTable();
+        }
+
+        function populateInventoryTable() {
+            const tbody = $('#inventoryTableBody');
+            tbody.empty();
+            
+            inventoryData.forEach(item => {
+                const statusClass = getStatusClass(item.status);
+                const expiryDate = item.expiration_date ? item.expiration_date : 'N/A';
+                
+                tbody.append(`
+                    <tr>
+                        <td>${item.id}</td>
+                        <td><strong>${item.item_name}</strong></td>
+                        <td>
+                            <span class="badge ${item.quantity < 10 ? 'bg-danger' : item.quantity < 20 ? 'bg-warning' : 'bg-success'}">
+                                ${item.quantity}
+                            </span>
+                        </td>
+                        <td>${item.category}</td>
+                        <td>${item.supplier}</td>
+                        <td>${expiryDate}</td>
+                        <td><span class="status-badge ${statusClass}">${item.status}</span></td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <button class="btn btn-sm btn-outline-primary" onclick="editItem(${item.id})">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteItem(${item.id})">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `);
+            });
+        }
+
+        function populateCategoriesTable() {
+            const tbody = $('#categoriesTableBody');
+            tbody.empty();
+            
+            categoriesData.forEach(category => {
+                tbody.append(`
+                    <tr>
+                        <td>${category.id}</td>
+                        <td><strong>${category.name}</strong></td>
+                        <td>${category.description}</td>
+                        <td>
+                            <span class="badge bg-info">${category.items_count} items</span>
+                        </td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <button class="btn btn-sm btn-outline-primary" onclick="editCategory(${category.id})">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteCategory(${category.id})">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `);
+            });
+        }
+
+        function populateSuppliersTable() {
+            const tbody = $('#suppliersTableBody');
+            tbody.empty();
+            
+            suppliersData.forEach(supplier => {
+                tbody.append(`
+                    <tr>
+                        <td>${supplier.id}</td>
+                        <td><strong>${supplier.name}</strong></td>
+                        <td>${supplier.contact_person}</td>
+                        <td>${supplier.phone}</td>
+                        <td>${supplier.email}</td>
+                        <td>
+                            <span class="badge bg-success">${supplier.items_supplied} items</span>
+                        </td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <button class="btn btn-sm btn-outline-primary" onclick="editSupplier(${supplier.id})">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteSupplier(${supplier.id})">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `);
+            });
+        }
+
+        function populateUsersTable() {
+            const tbody = $('#usersTableBody');
+            tbody.empty();
+            
+            usersData.forEach(user => {
+                const roleClass = getRoleClass(user.role);
+                tbody.append(`
+                    <tr>
+                        <td>${user.id}</td>
+                        <td><strong>${user.username}</strong></td>
+                        <td>${user.email}</td>
+                        <td><span class="badge ${roleClass}">${user.role.toUpperCase()}</span></td>
+                        <td>${user.created_at}</td>
+                        <td><span class="status-badge bg-success text-white">${user.status}</span></td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <button class="btn btn-sm btn-outline-primary" onclick="editUser(${user.id})">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteUser(${user.id})">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `);
+            });
+        }
+
+        function getStatusClass(status) {
+            switch(status) {
+                case 'In Stock': return 'bg-success text-white';
+                case 'Low Stock': return 'bg-warning text-dark';
+                case 'Expiring Soon': return 'bg-danger text-white';
+                default: return 'bg-secondary text-white';
+            }
+        }
+
+        function getRoleClass(role) {
+            switch(role) {
+                case 'admin': return 'bg-danger';
+                case 'manager': return 'bg-warning';
+                case 'viewer': return 'bg-info';
+                default: return 'bg-secondary';
+            }
+        }
+
+        function loadDashboardCharts() {
+            // Category Chart
+            const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+            new Chart(categoryCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Electronics', 'Office Supplies', 'Furniture'],
+                    datasets: [{
+                        data: [125, 85, 38],
+                        backgroundColor: ['#3498db', '#e74c3c', '#f39c12'],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+
+            // Stock Movement Chart
+            const stockCtx = document.getElementById('stockChart').getContext('2d');
+            new Chart(stockCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                    datasets: [{
+                        label: 'Stock In',
+                        data: [120, 140, 110, 180, 160, 200],
+                        borderColor: '#27ae60',
+                        backgroundColor: 'rgba(39, 174, 96, 0.1)',
+                        tension: 0.4
+                    }, {
+                        label: 'Stock Out',
+                        data: [80, 90, 85, 120, 110, 130],
+                        borderColor: '#e74c3c',
+                        backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    }
+                }
+            });
+        }
+
+        // CRUD Functions
+        function addInventoryItem() {
+            const form = $('#addInventoryForm')[0];
+            const formData = new FormData(form);
+            
+            // Simulate adding item
+            const newItem = {
+                id: inventoryData.length + 1,
+                item_name: formData.get('item_name'),
+                quantity: parseInt(formData.get('quantity')),
+                category: getCategoryName(formData.get('category_id')),
+                supplier: getSupplierName(formData.get('supplier_id')),
+                expiration_date: formData.get('expiration_date'),
+                status: 'In Stock'
+            };
+            
+            inventoryData.push(newItem);
+            populateInventoryTable();
+            updateDashboardMetrics();
+            
+            $('#addInventoryModal').modal('hide');
+            form.reset();
+            
+            showAlert('Success!', 'Inventory item added successfully.', 'success');
+        }
+
+        function addCategory() {
+            const form = $('#addCategoryForm')[0];
+            const formData = new FormData(form);
+            
+            const newCategory = {
+                id: categoriesData.length + 1,
+                name: formData.get('name'),
+                description: formData.get('description'),
+                items_count: 0
+            };
+            
+            categoriesData.push(newCategory);
+            populateCategoriesTable();
+            
+            $('#addCategoryModal').modal('hide');
+            form.reset();
+            
+            showAlert('Success!', 'Category added successfully.', 'success');
+        }
+
+        function addSupplier() {
+            const form = $('#addSupplierForm')[0];
+            const formData = new FormData(form);
+            
+            const newSupplier = {
+                id: suppliersData.length + 1,
+                name: formData.get('name'),
+                contact_person: formData.get('contact_person'),
+                phone: formData.get('phone'),
+                email: formData.get('email'),
+                items_supplied: 0
+            };
+            
+            suppliersData.push(newSupplier);
+            populateSuppliersTable();
+            updateDashboardMetrics();
+            
+            $('#addSupplierModal').modal('hide');
+            form.reset();
+            
+            showAlert('Success!', 'Supplier added successfully.', 'success');
+        }
+
+        function addUser() {
+            const form = $('#addUserForm')[0];
+            const formData = new FormData(form);
+            
+            const newUser = {
+                id: usersData.length + 1,
+                username: formData.get('username'),
+                email: formData.get('email'),
+                role: formData.get('role'),
+                created_at: new Date().toISOString().split('T')[0],
+                status: 'Active'
+            };
+            
+            usersData.push(newUser);
+            populateUsersTable();
+            
+            $('#addUserModal').modal('hide');
+            form.reset();
+            
+            showAlert('Success!', 'User added successfully.', 'success');
+        }
+
+        // Edit Functions (placeholders)
+        function editItem(id) {
+            showAlert('Info', `Edit functionality for item ID ${id} would be implemented here.`, 'info');
+        }
+
+        function editCategory(id) {
+            showAlert('Info', `Edit functionality for category ID ${id} would be implemented here.`, 'info');
+        }
+
+        function editSupplier(id) {
+            showAlert('Info', `Edit functionality for supplier ID ${id} would be implemented here.`, 'info');
+        }
+
+        function editUser(id) {
+            showAlert('Info', `Edit functionality for user ID ${id} would be implemented here.`, 'info');
+        }
+
+        // Delete Functions
+        function deleteItem(id) {
+            if (confirm('Are you sure you want to delete this item?')) {
+                inventoryData = inventoryData.filter(item => item.id !== id);
+                populateInventoryTable();
+                updateDashboardMetrics();
+                showAlert('Success!', 'Item deleted successfully.', 'success');
+            }
+        }
+
+        function deleteCategory(id) {
+            if (confirm('Are you sure you want to delete this category?')) {
+                categoriesData = categoriesData.filter(category => category.id !== id);
+                populateCategoriesTable();
+                showAlert('Success!', 'Category deleted successfully.', 'success');
+            }
+        }
+
+        function deleteSupplier(id) {
+            if (confirm('Are you sure you want to delete this supplier?')) {
+                suppliersData = suppliersData.filter(supplier => supplier.id !== id);
+                populateSuppliersTable();
+                updateDashboardMetrics();
+                showAlert('Success!', 'Supplier deleted successfully.', 'success');
+            }
+        }
+
+        function deleteUser(id) {
+            if (confirm('Are you sure you want to delete this user?')) {
+                usersData = usersData.filter(user => user.id !== id);
+                populateUsersTable();
+                showAlert('Success!', 'User deleted successfully.', 'success');
+            }
+        }
+
+        // Helper Functions
+        function getCategoryName(id) {
+            const categories = {1: 'Electronics', 2: 'Office Supplies', 3: 'Furniture'};
+            return categories[id] || 'Unknown';
+        }
+
+        function getSupplierName(id) {
+            const suppliers = {1: 'Tech Solutions Inc', 2: 'Office Depot', 3: 'Furniture World'};
+            return suppliers[id] || 'Unknown';
+        }
+
+        function showAlert(title, message, type) {
+            // Create a simple alert (you could use a more sophisticated notification library)
+            const alertClass = type === 'success' ? 'alert-success' : type === 'danger' ? 'alert-danger' : 'alert-info';
+            const alertHtml = `
+                <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
+                    <strong>${title}</strong> ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            
+            // Insert alert at the top of the current section
+            $('.content-section:visible').prepend(alertHtml);
+            
+            // Auto-dismiss after 3 seconds
+            setTimeout(() => {
+                $('.alert').fadeOut();
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
